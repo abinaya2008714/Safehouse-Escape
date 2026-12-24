@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Safehouse Escape — Level 1: Beginner (Easy)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-container">
+    <header class="hud">
+      <div class="hud-left">
+        <h1>Safehouse Escape</h1>
+        <span class="badge">Level 1 – Beginner (Easy)</span>
+      </div>
+      <div class="hud-right">
+        <span id="status-text" class="status">Status: Undetected</span>
+        <button id="restart-btn" type="button">Restart (R)</button>
+      </div>
+    </header>
+
+    <div class="canvas-wrapper">
+      <canvas id="gameCanvas" width="800" height="520"></canvas>
+      <div id="overlay" class="overlay hidden">
+        <div class="overlay-card">
+          <h2 id="overlay-title">Detected!</h2>
+          <p id="overlay-message">A guard spotted you.</p>
+          <button id="overlay-btn" type="button">Try Again</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="controls-bar">
+      <span><strong>Move:</strong> WASD / Arrow Keys</span>
+      <span><strong>Sneak (Slower):</strong> Hold Shift</span>
+      <span><strong>Open/Close Door:</strong> E (near door)</span>
+      <span><strong>Restart:</strong> R</span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
