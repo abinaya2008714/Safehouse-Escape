@@ -110,6 +110,26 @@ function resetGame() {
       ],
       currentWaypoint: 1,
       waitTimer: 0
+    },
+    // Stationary guard watching the entry room upper corner
+    {
+      x: 115,
+      y: 95,
+      radius: 14,
+      stationary: true,
+      angle: Math.PI / 4,
+      visionRange: 155,
+      visionAngle: Math.PI / 3
+    },
+    // Stationary guard watching the right hallway approach to the exit
+    {
+      x: 695,
+      y: 120,
+      radius: 14,
+      stationary: true,
+      angle: Math.PI / 2,
+      visionRange: 170,
+      visionAngle: Math.PI / 3.2
     }
   ];
 
@@ -318,26 +338,27 @@ function updatePlayer(dt) {
 
 function updateGuards(dt) {
   for (const g of guards) {
-    if (g.waitTimer > 0) {
-      g.waitTimer -= dt;
-      continue;
-    }
+    if (!g.stationary && g.waypoints && g.waypoints.length > 0) {
+      if (g.waitTimer > 0) {
+        g.waitTimer -= dt;
+      } else {
+        const target = g.waypoints[g.currentWaypoint];
+        const dx = target.x - g.x;
+        const dy = target.y - g.y;
+        const dist = Math.hypot(dx, dy);
 
-    const target = g.waypoints[g.currentWaypoint];
-    const dx = target.x - g.x;
-    const dy = target.y - g.y;
-    const dist = Math.hypot(dx, dy);
+        if (dist < 4) {
+          g.currentWaypoint = (g.currentWaypoint + 1) % g.waypoints.length;
+          g.waitTimer = 0.6;
+        } else {
+          const targetAngle = Math.atan2(dy, dx);
+          const angleDiff = normalizeAngle(targetAngle - g.angle);
+          g.angle += angleDiff * Math.min(1, dt * 6);
 
-    if (dist < 4) {
-      g.currentWaypoint = (g.currentWaypoint + 1) % g.waypoints.length;
-      g.waitTimer = 0.6;
-    } else {
-      const targetAngle = Math.atan2(dy, dx);
-      const angleDiff = normalizeAngle(targetAngle - g.angle);
-      g.angle += angleDiff * Math.min(1, dt * 6);
-
-      g.x += (dx / dist) * g.speed * dt;
-      g.y += (dy / dist) * g.speed * dt;
+          g.x += (dx / dist) * g.speed * dt;
+          g.y += (dy / dist) * g.speed * dt;
+        }
+      }
     }
 
     if (isPlayerInGuardVision(g)) {
