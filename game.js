@@ -70,6 +70,11 @@ function resetGame() {
     radius: 13,
     speed: 175,
     sneakSpeed: 95,
+    vx: 0,
+    vy: 0,
+    accel: 1400,
+    friction: 1200,
+    turnSpeed: 12,
     angle: -Math.PI / 2
   };
 
@@ -237,25 +242,61 @@ function updatePlayer(dt) {
   if (keys["KeyA"] || keys["ArrowLeft"]) mx -= 1;
   if (keys["KeyD"] || keys["ArrowRight"]) mx += 1;
 
+  const isSneaking = keys["ShiftLeft"] || keys["ShiftRight"];
+  const maxSpeed = isSneaking ? player.sneakSpeed : player.speed;
+
   if (mx !== 0 || my !== 0) {
     const len = Math.hypot(mx, my);
     mx /= len;
     my /= len;
 
-    const isSneaking = keys["ShiftLeft"] || keys["ShiftRight"];
-    const speed = isSneaking ? player.sneakSpeed : player.speed;
+    // Smoothly accelerate toward target velocity
+    const targetVx = mx * maxSpeed;
+    const targetVy = my * maxSpeed;
+    const dvx = targetVx - player.vx;
+    const dvy = targetVy - player.vy;
+    const dvLen = Math.hypot(dvx, dvy);
+    const maxDelta = player.accel * dt;
 
-    const nextX = player.x + mx * speed * dt;
-    const nextY = player.y + my * speed * dt;
-
-    if (canMoveTo(nextX, player.y, player.radius)) {
-      player.x = nextX;
+    if (dvLen <= maxDelta) {
+      player.vx = targetVx;
+      player.vy = targetVy;
+    } else {
+      player.vx += (dvx / dvLen) * maxDelta;
+      player.vy += (dvy / dvLen) * maxDelta;
     }
-    if (canMoveTo(player.x, nextY, player.radius)) {
-      player.y = nextY;
-    }
 
-    player.angle = Math.atan2(my, mx);
+    // Smoothly rotate facing angle toward movement direction
+    const targetAngle = Math.atan2(my, mx);
+    const angleDiff = normalizeAngle(targetAngle - player.angle);
+    player.angle = normalizeAngle(
+      player.angle + angleDiff * Math.min(1, player.turnSpeed * dt)
+    );
+  } else {
+    // Smoothly decelerate when no movement keys are pressed
+    const speed = Math.hypot(player.vx, player.vy);
+    const decel = player.friction * dt;
+    if (speed <= decel) {
+      player.vx = 0;
+      player.vy = 0;
+    } else {
+      player.vx -= (player.vx / speed) * decel;
+      player.vy -= (player.vy / speed) * decel;
+    }
+  }
+
+  const nextX = player.x + player.vx * dt;
+  const nextY = player.y + player.vy * dt;
+
+  if (canMoveTo(nextX, player.y, player.radius)) {
+    player.x = nextX;
+  } else {
+    player.vx = 0;
+  }
+  if (canMoveTo(player.x, nextY, player.radius)) {
+    player.y = nextY;
+  } else {
+    player.vy = 0;
   }
 
   // Check win condition (player reaches exit)
