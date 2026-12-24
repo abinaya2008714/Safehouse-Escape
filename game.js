@@ -107,6 +107,18 @@ const LEVELS = [
         visionRange: 170,
         visionAngle: Math.PI / 3.2
       }
+    ],
+    cameras: [
+      {
+        x: 540,
+        y: 150,
+        baseAngle: 0,
+        sweepAngle: Math.PI * 0.65,
+        sweepSpeed: 1.2,
+        visionRange: 155,
+        visionAngle: Math.PI / 4,
+        phase: 0
+      }
     ]
   },
   {
@@ -207,6 +219,28 @@ const LEVELS = [
         visionRange: 165,
         visionAngle: Math.PI / 3.1
       }
+    ],
+    cameras: [
+      {
+        x: 316,
+        y: 245,
+        baseAngle: 0,
+        sweepAngle: Math.PI * 0.7,
+        sweepSpeed: 1.4,
+        visionRange: 155,
+        visionAngle: Math.PI / 4,
+        phase: 0
+      },
+      {
+        x: 640,
+        y: 150,
+        baseAngle: Math.PI,
+        sweepAngle: Math.PI * 0.6,
+        sweepSpeed: 1.5,
+        visionRange: 160,
+        visionAngle: Math.PI / 4,
+        phase: 1.5
+      }
     ]
   }
 ];
@@ -217,6 +251,8 @@ let furniture = [];
 let exitZone = {};
 let player = {};
 let guards = [];
+let cameras = [];
+let elapsedTime = 0;
 
 function resetGame() {
   const level = LEVELS[currentLevelIndex];
@@ -246,6 +282,12 @@ function resetGame() {
     ...g,
     waypoints: g.waypoints ? g.waypoints.map((w) => ({ ...w })) : undefined
   }));
+
+  cameras = (level.cameras || []).map((c) => ({
+    ...c,
+    angle: c.baseAngle
+  }));
+  elapsedTime = 0;
 
   statusText.textContent = "Status: Undetected";
   statusText.className = "status";
@@ -493,6 +535,25 @@ function updateGuards(dt) {
   }
 }
 
+function updateCameras(dt) {
+  elapsedTime += dt;
+  for (const c of cameras) {
+    c.angle =
+      c.baseAngle +
+      Math.sin(elapsedTime * c.sweepSpeed + c.phase) * (c.sweepAngle / 2);
+
+    if (isPlayerInGuardVision(c)) {
+      gameState = "caught";
+      statusText.textContent = "Status: Detected!";
+      statusText.className = "status alert";
+      overlayTitle.textContent = "Detected!";
+      overlayMessage.textContent = "A security camera spotted you!";
+      overlayBtn.textContent = "Try Again";
+      overlay.classList.remove("hidden");
+    }
+  }
+}
+
 function drawFloorGrid() {
   ctx.fillStyle = "#0f172a";
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -660,6 +721,45 @@ function drawPatrolPaths() {
   ctx.restore();
 }
 
+function drawCameras() {
+  const rays = 28;
+  for (const c of cameras) {
+    const startAngle = c.angle - c.visionAngle / 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(c.x, c.y);
+
+    for (let i = 0; i <= rays; i++) {
+      const a = startAngle + (c.visionAngle * i) / rays;
+      const dist = castRay(c.x, c.y, a, c.visionRange);
+      ctx.lineTo(c.x + Math.cos(a) * dist, c.y + Math.sin(a) * dist);
+    }
+
+    ctx.closePath();
+    ctx.fillStyle =
+      gameState === "caught"
+        ? "rgba(239, 68, 68, 0.35)"
+        : "rgba(168, 85, 247, 0.22)";
+    ctx.fill();
+
+    // Camera body
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.angle);
+    ctx.fillStyle = "#a855f7";
+    ctx.strokeStyle = "#e9d5ff";
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-7, -6, 14, 12);
+    ctx.strokeRect(-7, -6, 14, 12);
+
+    // Lens
+    ctx.fillStyle = "#f43f5e";
+    ctx.beginPath();
+    ctx.arc(6, 0, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 function render() {
   drawFloorGrid();
   drawPatrolPaths();
@@ -667,6 +767,7 @@ function render() {
   drawWalls();
   drawFurniture();
   drawDoors();
+  drawCameras();
   drawGuards();
   drawPlayer();
 }
@@ -679,6 +780,7 @@ function loop(now) {
   if (gameState === "playing") {
     updatePlayer(dt);
     updateGuards(dt);
+    updateCameras(dt);
   }
 
   render();
