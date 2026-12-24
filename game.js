@@ -639,8 +639,30 @@ function drawFurniture() {
   ctx.restore();
 }
 
+function drawPatrolPaths() {
+  ctx.save();
+  ctx.strokeStyle = "rgba(239, 68, 68, 0.18)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 6]);
+
+  for (const g of guards) {
+    if (g.stationary || !g.waypoints || g.waypoints.length < 2) continue;
+    ctx.beginPath();
+    ctx.moveTo(g.waypoints[0].x, g.waypoints[0].y);
+    for (let i = 1; i < g.waypoints.length; i++) {
+      ctx.lineTo(g.waypoints[i].x, g.waypoints[i].y);
+    }
+    if (g.waypoints.length > 2) {
+      ctx.closePath();
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function render() {
   drawFloorGrid();
+  drawPatrolPaths();
   drawExit();
   drawWalls();
   drawFurniture();
