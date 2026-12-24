@@ -2,6 +2,7 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const statusText = document.getElementById("status-text");
+const levelBadge = document.getElementById("level-badge");
 const restartBtn = document.getElementById("restart-btn");
 const overlay = document.getElementById("overlay");
 const overlayTitle = document.getElementById("overlay-title");
@@ -14,76 +15,222 @@ const HEIGHT = canvas.height;
 // Input state
 const keys = {};
 let gameState = "playing"; // "playing" | "caught" | "won"
+let currentLevelIndex = 0;
 
-// Level 1 – Beginner (Easy): Small guarded building
-// Walls: { x, y, w, h }
-const walls = [
-  // Outer perimeter
-  { x: 20, y: 20, w: 760, h: 16 },
-  { x: 20, y: 484, w: 760, h: 16 },
-  { x: 20, y: 20, w: 16, h: 480 },
-  { x: 764, y: 20, w: 16, h: 480 },
+const LEVELS = [
+  {
+    name: "Level 1 – Beginner (Easy)",
+    walls: [
+      // Outer perimeter
+      { x: 20, y: 20, w: 760, h: 16 },
+      { x: 20, y: 484, w: 760, h: 16 },
+      { x: 20, y: 20, w: 16, h: 480 },
+      { x: 764, y: 20, w: 16, h: 480 },
 
-  // Entry room divider (left)
-  { x: 200, y: 36, w: 16, h: 150 },
-  { x: 200, y: 256, w: 16, h: 228 },
+      // Entry room divider (left)
+      { x: 200, y: 36, w: 16, h: 150 },
+      { x: 200, y: 256, w: 16, h: 228 },
 
-  // Central security office
-  { x: 360, y: 140, w: 180, h: 16 },
-  { x: 360, y: 350, w: 180, h: 16 },
-  { x: 360, y: 156, w: 16, h: 70 },
-  { x: 360, y: 296, w: 16, h: 54 },
+      // Central security office
+      { x: 360, y: 140, w: 180, h: 16 },
+      { x: 360, y: 350, w: 180, h: 16 },
+      { x: 360, y: 156, w: 16, h: 70 },
+      { x: 360, y: 296, w: 16, h: 54 },
 
-  // Right hallway divider
-  { x: 610, y: 36, w: 16, h: 180 },
-  { x: 610, y: 286, w: 16, h: 198 }
+      // Right hallway divider
+      { x: 610, y: 36, w: 16, h: 180 },
+      { x: 610, y: 286, w: 16, h: 198 }
+    ],
+    doors: [
+      { x: 200, y: 186, w: 16, h: 70, isOpen: false, orientation: "vertical" },
+      { x: 360, y: 226, w: 16, h: 70, isOpen: false, orientation: "vertical" },
+      { x: 610, y: 216, w: 16, h: 70, isOpen: false, orientation: "vertical" }
+    ],
+    furniture: [
+      { x: 70, y: 210, w: 56, h: 42, label: "Crate", color: "#78350f", border: "#b45309" },
+      { x: 70, y: 310, w: 72, h: 36, label: "Desk", color: "#713f12", border: "#a16207" },
+      { x: 268, y: 250, w: 36, h: 36, label: "Pillar", color: "#334155", border: "#64748b" },
+      { x: 430, y: 210, w: 70, h: 44, label: "Table", color: "#713f12", border: "#a16207" },
+      { x: 670, y: 245, w: 52, h: 42, label: "Crate", color: "#78350f", border: "#b45309" },
+      { x: 670, y: 330, w: 48, h: 36, label: "Cabinet", color: "#3f3f46", border: "#71717a" }
+    ],
+    exitZone: { x: 685, y: 410, w: 64, h: 60 },
+    playerStart: { x: 105, y: 420, angle: -Math.PI / 2 },
+    guards: [
+      {
+        x: 285,
+        y: 100,
+        radius: 14,
+        speed: 78,
+        angle: Math.PI / 2,
+        visionRange: 175,
+        visionAngle: Math.PI / 3.2,
+        waypoints: [
+          { x: 285, y: 100 },
+          { x: 285, y: 420 }
+        ],
+        currentWaypoint: 1,
+        waitTimer: 0
+      },
+      {
+        x: 470,
+        y: 255,
+        radius: 14,
+        speed: 70,
+        angle: 0,
+        visionRange: 165,
+        visionAngle: Math.PI / 3.2,
+        waypoints: [
+          { x: 420, y: 255 },
+          { x: 560, y: 255 },
+          { x: 560, y: 420 },
+          { x: 420, y: 420 }
+        ],
+        currentWaypoint: 1,
+        waitTimer: 0
+      },
+      {
+        x: 115,
+        y: 95,
+        radius: 14,
+        stationary: true,
+        angle: Math.PI / 4,
+        visionRange: 155,
+        visionAngle: Math.PI / 3
+      },
+      {
+        x: 695,
+        y: 120,
+        radius: 14,
+        stationary: true,
+        angle: Math.PI / 2,
+        visionRange: 170,
+        visionAngle: Math.PI / 3.2
+      }
+    ]
+  },
+  {
+    name: "Level 2 – Beginner to Intermediate",
+    walls: [
+      // Outer perimeter
+      { x: 20, y: 20, w: 760, h: 16 },
+      { x: 20, y: 484, w: 760, h: 16 },
+      { x: 20, y: 20, w: 16, h: 480 },
+      { x: 764, y: 20, w: 16, h: 480 },
+
+      // Left wing horizontal divider
+      { x: 36, y: 240, w: 130, h: 16 },
+      { x: 236, y: 240, w: 80, h: 16 },
+
+      // Left-to-center vertical wall
+      { x: 300, y: 36, w: 16, h: 120 },
+      { x: 300, y: 226, w: 16, h: 258 },
+
+      // Central server room
+      { x: 430, y: 120, w: 16, h: 150 },
+      { x: 430, y: 340, w: 16, h: 144 },
+      { x: 446, y: 120, w: 140, h: 16 },
+      { x: 446, y: 340, w: 140, h: 16 },
+
+      // Right security checkpoint
+      { x: 640, y: 36, w: 16, h: 180 },
+      { x: 640, y: 286, w: 16, h: 198 }
+    ],
+    doors: [
+      { x: 166, y: 240, w: 70, h: 16, isOpen: false, orientation: "horizontal" },
+      { x: 300, y: 156, w: 16, h: 70, isOpen: false, orientation: "vertical" },
+      { x: 430, y: 270, w: 16, h: 70, isOpen: false, orientation: "vertical" },
+      { x: 640, y: 216, w: 16, h: 70, isOpen: false, orientation: "vertical" }
+    ],
+    furniture: [
+      { x: 80, y: 340, w: 68, h: 38, label: "Desk", color: "#713f12", border: "#a16207" },
+      { x: 200, y: 110, w: 50, h: 40, label: "Crate", color: "#78350f", border: "#b45309" },
+      { x: 350, y: 380, w: 40, h: 40, label: "Pillar", color: "#334155", border: "#64748b" },
+      { x: 495, y: 195, w: 64, h: 42, label: "Server", color: "#1e3a8a", border: "#3b82f6" },
+      { x: 505, y: 405, w: 56, h: 38, label: "Cabinet", color: "#3f3f46", border: "#71717a" },
+      { x: 690, y: 290, w: 48, h: 42, label: "Crate", color: "#78350f", border: "#b45309" }
+    ],
+    exitZone: { x: 690, y: 55, w: 64, h: 56 },
+    playerStart: { x: 85, y: 430, angle: -Math.PI / 2 },
+    guards: [
+      // Stationary guard in upper-left room
+      {
+        x: 95,
+        y: 90,
+        radius: 14,
+        stationary: true,
+        angle: Math.PI / 4,
+        visionRange: 170,
+        visionAngle: Math.PI / 3
+      },
+      // Patrolling guard in central corridor
+      {
+        x: 370,
+        y: 90,
+        radius: 14,
+        speed: 92,
+        angle: Math.PI / 2,
+        visionRange: 185,
+        visionAngle: Math.PI / 3,
+        waypoints: [
+          { x: 370, y: 90 },
+          { x: 370, y: 430 }
+        ],
+        currentWaypoint: 1,
+        waitTimer: 0.4
+      },
+      // Patrolling guard in server room
+      {
+        x: 565,
+        y: 230,
+        radius: 14,
+        speed: 88,
+        angle: Math.PI,
+        visionRange: 175,
+        visionAngle: Math.PI / 3,
+        waypoints: [
+          { x: 590, y: 170 },
+          { x: 590, y: 310 },
+          { x: 470, y: 310 },
+          { x: 470, y: 170 }
+        ],
+        currentWaypoint: 1,
+        waitTimer: 0.3
+      },
+      // Stationary guard watching the exit approach
+      {
+        x: 715,
+        y: 210,
+        radius: 14,
+        stationary: true,
+        angle: -Math.PI / 2,
+        visionRange: 165,
+        visionAngle: Math.PI / 3.1
+      }
+    ]
+  }
 ];
 
-// Doors: { x, y, w, h, isOpen, orientation }
-function createDoors() {
-  return [
-    { x: 200, y: 186, w: 16, h: 70, isOpen: false, orientation: "vertical" },
-    { x: 360, y: 226, w: 16, h: 70, isOpen: false, orientation: "vertical" },
-    { x: 610, y: 216, w: 16, h: 70, isOpen: false, orientation: "vertical" }
-  ];
-}
-
-// Furniture & cover objects: block movement and guard vision
-const furniture = [
-  // Entry room: crate & desk to hide from the upper-left guard
-  { x: 70, y: 210, w: 56, h: 42, label: "Crate", color: "#78350f", border: "#b45309" },
-  { x: 70, y: 310, w: 72, h: 36, label: "Desk", color: "#713f12", border: "#a16207" },
-
-  // Middle corridor: pillar & cabinet
-  { x: 268, y: 250, w: 36, h: 36, label: "Pillar", color: "#334155", border: "#64748b" },
-
-  // Central security office: conference table
-  { x: 430, y: 210, w: 70, h: 44, label: "Table", color: "#713f12", border: "#a16207" },
-
-  // Right hallway: crates for cover against the hallway guard
-  { x: 670, y: 245, w: 52, h: 42, label: "Crate", color: "#78350f", border: "#b45309" },
-  { x: 670, y: 330, w: 48, h: 36, label: "Cabinet", color: "#3f3f46", border: "#71717a" }
-];
-
-// Clearly marked exit zone
-const exitZone = {
-  x: 685,
-  y: 410,
-  w: 64,
-  h: 60
-};
-
+let walls = [];
 let doors = [];
+let furniture = [];
+let exitZone = {};
 let player = {};
 let guards = [];
 
 function resetGame() {
+  const level = LEVELS[currentLevelIndex];
   gameState = "playing";
-  doors = createDoors();
+  walls = level.walls;
+  doors = level.doors.map((d) => ({ ...d }));
+  furniture = level.furniture;
+  exitZone = level.exitZone;
+
+  levelBadge.textContent = level.name;
 
   player = {
-    x: 105,
-    y: 420,
+    x: level.playerStart.x,
+    y: level.playerStart.y,
     radius: 13,
     speed: 175,
     sneakSpeed: 95,
@@ -92,63 +239,13 @@ function resetGame() {
     accel: 1400,
     friction: 1200,
     turnSpeed: 12,
-    angle: -Math.PI / 2
+    angle: level.playerStart.angle
   };
 
-  guards = [
-    {
-      x: 285,
-      y: 100,
-      radius: 14,
-      speed: 78,
-      angle: Math.PI / 2,
-      visionRange: 175,
-      visionAngle: Math.PI / 3.2, // ~56 deg
-      waypoints: [
-        { x: 285, y: 100 },
-        { x: 285, y: 420 }
-      ],
-      currentWaypoint: 1,
-      waitTimer: 0
-    },
-    {
-      x: 470,
-      y: 255,
-      radius: 14,
-      speed: 70,
-      angle: 0,
-      visionRange: 165,
-      visionAngle: Math.PI / 3.2,
-      waypoints: [
-        { x: 420, y: 255 },
-        { x: 560, y: 255 },
-        { x: 560, y: 420 },
-        { x: 420, y: 420 }
-      ],
-      currentWaypoint: 1,
-      waitTimer: 0
-    },
-    // Stationary guard watching the entry room upper corner
-    {
-      x: 115,
-      y: 95,
-      radius: 14,
-      stationary: true,
-      angle: Math.PI / 4,
-      visionRange: 155,
-      visionAngle: Math.PI / 3
-    },
-    // Stationary guard watching the right hallway approach to the exit
-    {
-      x: 695,
-      y: 120,
-      radius: 14,
-      stationary: true,
-      angle: Math.PI / 2,
-      visionRange: 170,
-      visionAngle: Math.PI / 3.2
-    }
-  ];
+  guards = level.guards.map((g) => ({
+    ...g,
+    waypoints: g.waypoints ? g.waypoints.map((w) => ({ ...w })) : undefined
+  }));
 
   statusText.textContent = "Status: Undetected";
   statusText.className = "status";
@@ -346,9 +443,15 @@ function updatePlayer(dt) {
     gameState = "won";
     statusText.textContent = "Status: Escaped!";
     statusText.className = "status win";
-    overlayTitle.textContent = "Level 1 Complete!";
-    overlayMessage.textContent = "You slipped past the guards and reached the exit.";
-    overlayBtn.textContent = "Play Again";
+    if (currentLevelIndex < LEVELS.length - 1) {
+      overlayTitle.textContent = `Level ${currentLevelIndex + 1} Complete!`;
+      overlayMessage.textContent = "You slipped past the guards and reached the exit.";
+      overlayBtn.textContent = "Next Level";
+    } else {
+      overlayTitle.textContent = "All Levels Complete!";
+      overlayMessage.textContent = "You escaped every safehouse!";
+      overlayBtn.textContent = "Play Again (Level 1)";
+    }
     overlay.classList.remove("hidden");
   }
 }
@@ -577,7 +680,12 @@ window.addEventListener("keyup", (e) => {
 });
 
 restartBtn.addEventListener("click", resetGame);
-overlayBtn.addEventListener("click", resetGame);
+overlayBtn.addEventListener("click", () => {
+  if (gameState === "won") {
+    currentLevelIndex = (currentLevelIndex + 1) % LEVELS.length;
+  }
+  resetGame();
+});
 
 resetGame();
 requestAnimationFrame(loop);
