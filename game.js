@@ -48,6 +48,23 @@ function createDoors() {
   ];
 }
 
+// Furniture & cover objects: block movement and guard vision
+const furniture = [
+  // Entry room: crate & desk to hide from the upper-left guard
+  { x: 70, y: 210, w: 56, h: 42, label: "Crate", color: "#78350f", border: "#b45309" },
+  { x: 70, y: 310, w: 72, h: 36, label: "Desk", color: "#713f12", border: "#a16207" },
+
+  // Middle corridor: pillar & cabinet
+  { x: 268, y: 250, w: 36, h: 36, label: "Pillar", color: "#334155", border: "#64748b" },
+
+  // Central security office: conference table
+  { x: 430, y: 210, w: 70, h: 44, label: "Table", color: "#713f12", border: "#a16207" },
+
+  // Right hallway: crates for cover against the hallway guard
+  { x: 670, y: 245, w: 52, h: 42, label: "Crate", color: "#78350f", border: "#b45309" },
+  { x: 670, y: 330, w: 48, h: 36, label: "Cabinet", color: "#3f3f46", border: "#71717a" }
+];
+
 // Clearly marked exit zone
 const exitZone = {
   x: 685,
@@ -148,7 +165,7 @@ function circleRectCollide(cx, cy, cr, rect) {
 }
 
 function getSolidRects() {
-  const solids = [...walls];
+  const solids = [...walls, ...furniture];
   for (const d of doors) {
     if (!d.isOpen) solids.push(d);
   }
@@ -500,10 +517,30 @@ function drawPlayer() {
   ctx.restore();
 }
 
+function drawFurniture() {
+  ctx.save();
+  ctx.font = "10px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  for (const f of furniture) {
+    ctx.fillStyle = f.color;
+    ctx.strokeStyle = f.border;
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(f.x, f.y, f.w, f.h);
+    ctx.strokeRect(f.x, f.y, f.w, f.h);
+
+    ctx.fillStyle = "rgba(248, 250, 252, 0.7)";
+    ctx.fillText(f.label, f.x + f.w / 2, f.y + f.h / 2);
+  }
+  ctx.restore();
+}
+
 function render() {
   drawFloorGrid();
   drawExit();
   drawWalls();
+  drawFurniture();
   drawDoors();
   drawGuards();
   drawPlayer();
